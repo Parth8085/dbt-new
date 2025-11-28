@@ -1,0 +1,99 @@
+SELECT s.sname AS salesperson,
+       c.cname AS customer,
+       o.amount
+FROM salesman s
+JOIN orders o ON s.salesman_id = o.salesman_id
+JOIN customer c ON o.customer_id = c.customer_id;
+
+
+SELECT e.ename AS employee,
+       m.ename AS manager
+FROM emp e
+LEFT JOIN emp m 
+       ON e.mgr = m.empno;  
+
+SELECT d.deptno,
+       d.dname,
+       d.loc,
+       e.empno,
+       e.ename,
+       e.job
+FROM dept d
+LEFT JOIN emp e 
+       ON d.deptno = e.deptno;
+
+
+
+SELECT c.cname,
+       o.ord_no,
+       o.ship_date
+FROM customer c
+JOIN orders o ON c.customer_id = o.customer_id
+WHERE EXTRACT(YEAR FROM o.ship_date) = 1987;  
+
+
+SELECT s.sname AS salesman,
+       c.cname AS customer
+FROM salesman s
+JOIN customer c 
+     ON s.salesman_id = c.salesman_id;  
+
+
+SELECT s.sname AS salesman,
+       c.cname AS customer
+FROM salesman s
+LEFT JOIN customer c
+       ON s.salesman_id = c.salesman_id
+WHERE s.commission = 0 OR s.commission IS NULL;
+
+
+SELECT s.sname,
+       s.salary,
+       s.commission,
+       g.grade
+FROM salesman s
+JOIN salgrade g 
+     ON s.salary BETWEEN g.losal AND g.hisal;
+
+
+SELECT p.product_name,
+       p.standard_price,
+       p.min_price
+FROM product p
+WHERE p.product_name LIKE '%TENNIS%';  
+
+SELECT DISTINCT p.product_name
+FROM product p
+JOIN order_items oi ON p.product_id = oi.product_id
+JOIN orders o       ON oi.order_id = o.order_id
+WHERE o.customer_id IN (100, 103);  
+
+
+SELECT d.dname,
+       e.empno,
+       e.ename,
+       e.sal,
+       e.comm
+FROM emp e
+JOIN dept d ON e.deptno = d.deptno
+WHERE (e.sal, NVL(e.comm,0)) IN (
+        SELECT sal, NVL(comm,0)
+        FROM emp e2
+        JOIN dept d2 ON e2.deptno = d2.deptno
+        WHERE d2.loc = 'DALLAS'
+);
+
+
+
+SELECT job
+FROM emp
+WHERE deptno = (SELECT deptno FROM dept WHERE dname = 'RESEARCH')
+INTERSECT
+SELECT job
+FROM emp
+WHERE deptno = (SELECT deptno FROM dept WHERE dname = 'ACCOUNTING')
+ORDER BY job;
+
+
+
+

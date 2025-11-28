@@ -1,0 +1,150 @@
+CREATE PROCEDURE process_salary(p_emp_id INT)
+IS
+    v_basic INT;
+    v_allow INT;
+    v_deduct INT;
+    v_net INT;
+BEGIN
+    SELECT basic, allowance, deduction
+    INTO v_basic, v_allow, v_deduct
+    FROM employees WHERE emp_id = p_emp_id;
+
+    v_net := v_basic + v_allow - v_deduct;
+
+    INSERT INTO payroll_history(emp_id, net_salary)
+    VALUES (p_emp_id, v_net);
+END;
+/
+
+
+CREATE PROCEDURE book_ticket(p_passenger VARCHAR2, p_train_id INT)
+IS
+    v_total INT;
+    v_booked INT;
+BEGIN
+    SELECT total_seats, booked_seats INTO v_total, v_booked
+    FROM trains WHERE train_id = p_train_id;
+
+    IF v_booked < v_total THEN
+        UPDATE trains SET booked_seats = booked_seats + 1
+        WHERE train_id = p_train_id;
+
+        INSERT INTO tickets(passenger_name, train_id, seat_no, status)
+        VALUES (p_passenger, p_train_id, v_booked+1, 'CONFIRMED');
+    ELSE
+        INSERT INTO waiting_list(passenger_name, train_id)
+        VALUES (p_passenger, p_train_id);
+    END IF;
+END;
+/
+
+
+CREATE PROCEDURE calculate_fd_interest(p_fd_id INT)
+IS
+    v_principal INT;
+    v_rate INT;
+    v_years INT;
+    v_maturity INT;
+BEGIN
+    SELECT principal, rate, years INTO v_principal, v_rate, v_years
+    FROM fixed_deposit WHERE fd_id = p_fd_id;
+
+    v_maturity := v_principal + (v_principal * v_rate * v_years)/100;
+
+    INSERT INTO fd_history(fd_id, maturity_amount)
+    VALUES (p_fd_id, v_maturity);
+END;
+/
+
+
+CREATE PROCEDURE cancel_order(p_order_id INT)
+IS
+    v_prod INT;
+    v_qty INT;
+BEGIN
+    SELECT product_id, qty INTO v_prod, v_qty
+    FROM shop_orders WHERE order_id = p_order_id;
+
+    UPDATE shop_orders SET status='CANCELLED'
+    WHERE order_id = p_order_id;
+
+    UPDATE shop_products SET stock = stock + v_qty
+    WHERE product_id = v_prod;
+
+    INSERT INTO order_log(order_id, action)
+    VALUES (p_order_id, 'CANCELLED');
+END;
+/
+
+
+CREATE PROCEDURE place_order(p_customer_id INT, p_product_id INT, p_qty INT)
+IS
+    v_price INT;
+    v_stock INT;
+    v_total INT;
+BEGIN
+    SELECT price, stock INTO v_price, v_stock
+    FROM products WHERE product_id = p_product_id;
+
+    IF v_stock < p_qty THEN
+        RAISE_APPLICATION_ERROR(-20001,'Insufficient Stock');
+    END IF;
+
+    v_total := (v_price * p_qty) * 1.18;
+
+    UPDATE products 
+    SET stock = stock - p_qty
+    WHERE product_id = p_product_id;
+
+    INSERT INTO orders(customer_id, product_id, qty, total_price)
+    VALUES (p_customer_id, p_product_id, p_qty, v_total);
+END;
+/
+
+
+CREATE FUNCTION check_order_status(p_order_id INT)
+RETURN VARCHAR2
+IS
+    v_status VARCHAR2(20);
+BEGIN
+    SELECT status INTO v_status FROM shop_orders WHERE order_id = p_order_id;
+
+    IF v_status='CANCELLED' THEN
+        RETURN 'Order already cancelled';
+    ELSE
+        RETURN 'Order can be cancelled';
+    END IF;
+END;
+/
+
+
+CREATE PROCEDURE transfer_funds(p_from_acc INT, p_to_acc INT, p_amount INT)
+IS
+BEGIN
+    UPDATE accounts SET balance = balance - p_amount
+    WHERE acc_no = p_from_acc;
+
+    IF SQL%ROWCOUNT = 0 THEN
+       RAISE_APPLICATION_ERROR(-20001, 'Invalid Sender Account');
+    END IF;
+
+    UPDATE accounts SET balance = balance + p_amount
+    WHERE acc_no = p_to_acc;
+
+    IF SQL%ROWCOUNT = 0 THEN
+       RAISE_APPLICATION_ERROR(-20002, 'Invalid Receiver Account');
+    END IF;
+
+    INSERT INTO transaction_history(from_acc, to_acc, amount)
+    VALUES (p_from_acc, p_to_acc, p_amount);
+
+    COMMIT;
+EXCEPTION
+    WHEN OTHERS THEN
+        ROLLBACK;
+        RAISE;
+END;
+/
+
+
+
